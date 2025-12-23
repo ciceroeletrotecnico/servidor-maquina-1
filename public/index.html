@@ -4,134 +4,69 @@
   <meta charset="UTF-8">
   <title>Máquina 1 - Painel</title>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
   <style>
-    body {
-      font-family: Arial, sans-serif;
-      background: #f2f4f8;
-      margin: 0;
-      padding: 20px;
-    }
-
-    h1 {
-      text-align: center;
-      margin-bottom: 30px;
-    }
-
-    .container {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-      gap: 20px;
-    }
-
-    .card {
-      background: #ffffff;
-      border-radius: 12px;
-      padding: 20px;
-      box-shadow: 0 4px 10px rgba(0,0,0,0.1);
-    }
-
-    .card h2 {
-      margin-top: 0;
-    }
-
-    input {
-      width: 100%;
-      padding: 10px;
-      margin-top: 10px;
-      border-radius: 6px;
-      border: 1px solid #ccc;
-    }
-
-    button {
-      width: 100%;
-      padding: 12px;
-      margin-top: 15px;
-      border: none;
-      border-radius: 8px;
-      background: #007bff;
-      color: white;
-      font-size: 16px;
-      cursor: pointer;
-    }
-
-    button:hover {
-      background: #0056b3;
-    }
-
-    .btn-off {
-      background: #dc3545;
-    }
-
-    .status {
-      margin-top: 10px;
-      font-weight: bold;
-      color: green;
-    }
+    body { font-family: Arial, sans-serif; background: #f2f4f8; margin: 0; padding: 20px; }
+    h1 { text-align: center; margin-bottom: 30px; }
+    .container { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px; }
+    .card { background: #ffffff; border-radius: 12px; padding: 20px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+    .card h2 { margin-top: 0; }
+    input { width: 100%; padding: 10px; margin-top: 10px; border-radius: 6px; border: 1px solid #ccc; box-sizing: border-box; }
+    button { width: 100%; padding: 12px; margin-top: 15px; border: none; border-radius: 8px; background: #007bff; color: white; font-size: 16px; cursor: pointer; }
+    button:hover { background: #0056b3; }
+    .btn-off { background: #dc3545; }
+    .status { margin-top: 10px; font-weight: bold; color: #007bff; }
   </style>
 </head>
-
 <body>
 
   <h1>Painel da Máquina 1</h1>
 
   <div class="container">
-
     <div class="card">
-      <h2>Status</h2>
-      <p id="status">Aguardando dados...</p>
+      <h2>Status Atual</h2>
+      <p id="status" style="font-size: 24px; font-weight: bold; color: green;">Carregando...</p>
     </div>
 
     <div class="card">
-      <h2>Enviar Comando</h2>
-      <input type="text" id="comando" placeholder="Digite um comando">
-      <button onclick="enviarComando()">Enviar</button>
-      <div class="status" id="resposta"></div>
+      <h2>Controle Direto</h2>
+      <button onclick="ligar()">LIGAR MÁQUINA</button>
+      <button class="btn-off" onclick="desligar()">DESLIGAR MÁQUINA</button>
     </div>
-
-    <div class="card">
-      <h2>Controle</h2>
-      <button onclick="ligar()">LIGAR</button>
-      <button class="btn-off" onclick="desligar()">DESLIGAR</button>
-    </div>
-
   </div>
 
   <script>
+    // URL base automática
+    const API_URL = "/api";
+
     async function atualizarStatus() {
-      const res = await fetch("/api/status");
-      const data = await res.json();
-      document.getElementById("status").innerText = data.estado;
-    }
-
-    async function enviarComando() {
-      const cmd = document.getElementById("comando").value;
-
-      const res = await fetch("/api/comando", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ comando: cmd })
-      });
-
-      const data = await res.json();
-      document.getElementById("resposta").innerText =
-        "Servidor recebeu: " + data.recebido;
+      try {
+        const res = await fetch(`${API_URL}/status`);
+        const data = await res.json();
+        const el = document.getElementById("status");
+        el.innerText = data.estado;
+        el.style.color = data.estado === "LIGADA" ? "green" : "red";
+      } catch (err) {
+        console.error("Erro ao buscar status:", err);
+      }
     }
 
     async function ligar() {
-      const res = await fetch("/api/ligar", { method: "POST" });
+      const res = await fetch(`${API_URL}/ligar`, { method: "POST" });
       const data = await res.json();
       document.getElementById("status").innerText = data.estado;
+      atualizarStatus();
     }
 
     async function desligar() {
-      const res = await fetch("/api/desligar", { method: "POST" });
+      const res = await fetch(`${API_URL}/desligar`, { method: "POST" });
       const data = await res.json();
       document.getElementById("status").innerText = data.estado;
+      atualizarStatus();
     }
 
+    // Atualiza o status a cada 2 segundos
+    setInterval(atualizarStatus, 2000);
     atualizarStatus();
   </script>
-
 </body>
 </html>
